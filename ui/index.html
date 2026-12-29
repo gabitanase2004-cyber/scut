@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="ro"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Scut</title>
+<style>
+:root{--bg:#f3f5f4;--card:#fff;--ink:#17211d;--mut:#5c6963;--line:#dbe2de;--ok:#14704c;--warn:#8f5700;--bad:#b3261e;--btn:#14704c;--bi:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#101613;--card:#19211d;--ink:#e8eeeb;--mut:#9eaca5;--line:#2c3832;--ok:#5fcb9b;--warn:#f0b35a;--bad:#ff8f85;--btn:#5fcb9b;--bi:#0b1a13}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,sans-serif}
+main{max-width:680px;margin:auto;padding:20px 16px 48px}
+h1{font-size:28px;line-height:1.15;margin:0 0 4px}h2{font-size:17px;margin:28px 0 8px}
+p{margin:0}.mut{color:var(--mut);font-size:14px}
+#hero{border-left:6px solid var(--ok);padding:4px 0 4px 16px;margin-bottom:20px}#hero.warn{border-color:var(--warn)}#hero.bad{border-color:var(--bad)}
+.ok{color:var(--ok)}.warnc{color:var(--warn)}.badc{color:var(--bad)}
+button{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.p{background:var(--btn);color:var(--bi);border-color:var(--btn)}button.d{color:var(--bad)}button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--ok);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>.g{flex:1 1 140px}
+form.row{margin-top:8px}input[type=text]{flex:1 1 180px;min-width:0;font:inherit;min-height:44px;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.list{background:var(--card);border:1px solid var(--line);border-radius:10px}.it{padding:14px}.it+.it{border-top:1px solid var(--line)}
+.it b{overflow-wrap:anywhere}.path{font:13px/1.4 ui-monospace,monospace;color:var(--mut);overflow-wrap:anywhere;margin:4px 0}
+.it ul{margin:4px 0 10px;padding-left:20px;font-size:14px}
+label.it{display:flex;justify-content:space-between;gap:16px;align-items:center;cursor:pointer}label.it+label.it{border-top:1px solid var(--line)}label input{width:22px;height:22px;accent-color:var(--ok);flex:none}
+#prog{margin:12px 0}#prog .path{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar{height:4px;background:var(--line);border-radius:2px;overflow:hidden;margin:10px 0}.bar i{display:block;height:100%;width:30%;background:var(--ok);animation:m 1.6s ease-in-out infinite alternate}@keyframes m{to{transform:translateX(233%)}}
+@media(prefers-reduced-motion:reduce){.bar i{animation:none;width:100%}}
+#msg{position:fixed;left:16px;right:16px;bottom:16px;max-width:648px;margin:auto;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:8px}[hidden]{display:none!important}
+</style></head><body><main>
+<div id="hero" role="status"><h1 id="t">Se încarcă…</h1><p class="mut" id="st"></p></div>
+<div class="list it" id="nv" hidden style="margin-bottom:16px"><p id="nt" style="margin-bottom:10px"></p><button class="p" id="nb">Descarcă și instalează</button></div>
+<div id="acts"><div class="row"><button class="p g" data-c="scan" data-a="quick">Scanare rapidă</button><button class="g" data-c="scan" data-a="full">Scanare completă</button><button class="g" id="apps" data-c="scan" data-a="apps" hidden>Doar aplicațiile</button></div>
+<form class="row" id="f"><input type="text" id="p" aria-label="Calea unui folder sau fișier" placeholder="Cale folder sau fișier"><button>Scanează</button></form></div>
+<div id="prog" hidden><div class="bar"><i></i></div><p id="n"></p><p class="path" id="cur"></p><button data-c="stop">Oprește scanarea</button></div>
+<section id="ds" hidden><h2>Amenințări găsite</h2><div class="list" id="dl"></div></section>
+<h2>Protecție</h2><div class="list">
+<label class="it"><span>Protecție live<br><span class="mut">Verifică fișierele noi din Descărcări și Desktop</span></span><input type="checkbox" data-t="live"></label>
+<label class="it"><span>Carantină automată<br><span class="mut">Doar pentru malware confirmat, nu pentru suspiciuni</span></span><input type="checkbox" data-t="autoQ"></label>
+<label class="it"><span>Actualizare automată<br><span class="mut" id="u"></span></span><input type="checkbox" data-t="autoUpdate"></label>
+<label class="it" id="as" hidden><span>Pornește odată cu Windows</span><input type="checkbox" data-t="autostart"></label></div>
+<p style="margin-top:12px"><button data-c="update" id="ub">Actualizează acum</button></p><p class="mut" id="as2" hidden style="margin-top:8px"></p>
+<section id="qs" hidden><h2>Carantină</h2><div class="list" id="ql"></div></section>
+<p class="mut" style="margin-top:28px" id="v"></p><p style="margin-top:12px"><button data-c="quit" id="quit">Închide Scut</button></p>
+</main><div id="msg" role="alert" hidden></div>
+<script>
+const $=i=>document.getElementById(i),tok=location.hash.slice(1),nf=new Intl.NumberFormat('ro');let S,last='',tm,gone=false,ver='';
+function say(t){$('msg').textContent=t;$('msg').hidden=false;clearTimeout(tm);tm=setTimeout(()=>$('msg').hidden=true,5000)}
+function num(n,one,many){let r=n%100;return nf.format(n)+(n==1?' '+one:((n==0||(r>0&&r<20))?' ':' de ')+many)}
+function ago(s){if(!s)return'niciodată';let m=Math.round((Date.now()-new Date(s))/6e4);return m<1?'chiar acum':m<60?'acum '+num(m,'minut','minute'):m<1440?'acum '+num(Math.round(m/60),'oră','ore'):'acum '+num(Math.round(m/1440),'zi','zile')}
+async function cmd(cmd,arg=''){try{let r=await fetch('/api/cmd',{method:'POST',headers:{'X-Scut-Token':tok},body:JSON.stringify({cmd,arg})});if(!r.ok)say(await r.text());else if(cmd=='quit'){gone=true;$('t').textContent='Scut este închis';$('st').textContent='Protecția live este oprită. Poți închide pagina.';return}await get()}catch{say('Programul nu răspunde.')}}
+function el(t,c,x){let e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e}
+function btn(x,c,f){let b=el('button',c,x);b.type='button';b.onclick=f;return b}
+function lists(){let k=JSON.stringify([S.detections,S.quarantine]);if(k==last)return;last=k;
+ $('dl').replaceChildren(...S.detections.map(d=>{let i=el('div','it');i.append(el('b',d.level==2?'badc':'warnc',(d.level==2?'Malware confirmat: ':'Suspect: ')+d.name),el('div','path',d.pkg||d.path));let u=el('ul');d.reasons.forEach(r=>u.append(el('li','',r)));let r=el('div','row');
+  if(d.pkg){if(window.Android)r.append(btn('Dezinstalează','d',()=>Android.uninstall(d.pkg)))}else r.append(btn('Mută în carantină','d',()=>cmd('quarantine',d.id)));
+  r.append(btn('E sigur, ignoră','',()=>confirm('Fișierul nu va mai fi semnalat. Ești sigur că îl cunoști?')&&cmd('ignore',d.id)));i.append(u,r);return i}));
+ $('ql').replaceChildren(...S.quarantine.map(q=>{let i=el('div','it'),r=el('div','row');i.append(el('b','',q.name),el('div','path',q.path));r.append(btn('Restaurează','',()=>confirm('Fișierul revine la locul lui și nu va mai fi semnalat. Continui?')&&cmd('restore',q.id)),btn('Șterge definitiv','d',()=>confirm('Ștergerea nu poate fi anulată. Continui?')&&cmd('purge',q.id)));i.append(r);return i}))}
+function show(){let n=S.detections.length,bad=S.detections.some(d=>d.level==2),h=$('hero'),old=!S.updated||Date.now()-new Date(S.updated)>3*864e5;
+ h.className=bad?'bad':(n||old||!S.live)?'warn':'';
+ $('t').textContent=n?num(n,'amenințare de verificat','amenințări de verificat'):S.running?'Se scanează…':!S.updated?'Se pregătesc semnăturile':old?'Semnăturile sunt vechi':!S.live?'Protecția live este oprită':'Totul e în regulă';
+ $('st').textContent=S.warn||('Ultima scanare: '+ago(S.lastScan)+(S.lastScan?', '+num(S.lastFiles,'fișier','fișiere'):''));
+ $('acts').hidden=S.running;$('prog').hidden=!S.running;$('n').textContent=num(S.files,'fișier verificat','fișiere verificate')+(S.skipped?', '+nf.format(S.skipped)+' fără acces':'');$('cur').textContent=S.current;
+ $('ds').hidden=!n;$('qs').hidden=!S.quarantine.length;$('apps').hidden=S.os!='android';$('as').hidden=S.os!='windows';$('quit').hidden=S.os=='android';
+ document.querySelectorAll('[data-t]').forEach(c=>c.checked=S[c.dataset.t]);
+ $('u').textContent=S.updStatus||(num(S.sigs,'semnătură','semnături')+', actualizate '+ago(S.updated));$('ub').disabled=S.updStatus.startsWith('Se ');
+ $('v').textContent='Scut '+S.version+', '+num(S.rules,'regulă','reguli')+' de comportament. Folosește-l alături de protecția sistemului, nu în locul ei.';lists();if(ver&&ver!=S.version)location.reload();ver=S.version;$('nv').hidden=!(S.newVersion&&window.Android);$('nt').textContent='Este disponibilă versiunea '+S.newVersion;$('as2').hidden=!S.appStatus;$('as2').textContent='Actualizarea programului: '+S.appStatus}
+async function get(){let r=await fetch('/api/state',{headers:{'X-Scut-Token':tok}});if(!r.ok)throw 0;S=await r.json();show()}
+document.addEventListener('click',e=>{let b=e.target.closest('[data-c]');if(!b)return;if(b.dataset.c=='quit'&&!confirm('Protecția live se oprește. Închizi Scut?'))return;cmd(b.dataset.c,b.dataset.a)});
+document.querySelectorAll('[data-t]').forEach(c=>c.onchange=()=>cmd('toggle',c.dataset.t));
+$('nb').onclick=async()=>{let b=$('nb');b.disabled=true;b.textContent='Se descarcă…';try{let r=await fetch('/api/cmd',{method:'POST',headers:{'X-Scut-Token':tok},body:JSON.stringify({cmd:'apk'})});r.ok?Android.install():say(await r.text())}catch{say('Descărcarea nu a reușit.')}b.disabled=false;b.textContent='Descarcă și instalează'};
+$('f').onsubmit=e=>{e.preventDefault();$('p').value.trim()&&cmd('scan',$('p').value.trim())};
+(async function loop(){if(gone)return;if(!document.hidden||!S)try{await get()}catch{if(!gone){$('hero').className='bad';$('t').textContent='Scut nu răspunde';$('st').textContent='Pornește programul din nou.'}}setTimeout(loop,S&&S.running?700:3000)})();
+</script></body></html>
